@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">AI 模型额度</string>
+    <string name="widget_list_name">AI 额度列表 (4×2)</string>
+    <string name="widget_compact_name">AI 额度精简卡 (2×2)</string>
+</resources>

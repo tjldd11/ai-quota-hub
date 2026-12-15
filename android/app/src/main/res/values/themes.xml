@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.AiQuotaWidget" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand_accent</item>
+    </style>
+</resources>

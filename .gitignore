@@ -1,0 +1,15 @@
+# Local data & secrets
+data/
+server/data/
+*.env
+
+# Android build artifacts
+android/.gradle/
+android/local.properties
+android/app/build/
+android/.idea/
+*.iml
+
+# Archives
+*.zip
+*.tar.gz

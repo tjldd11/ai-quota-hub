@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>AI Quota Widget</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-light: #f4f6fb;
+      --bg-dark: #0f172a;
+      --card-light: rgba(255, 255, 255, 0.92);
+      --card-dark: rgba(30, 41, 59, 0.85);
+      --border-light: rgba(15, 23, 42, 0.08);
+      --border-dark: rgba(148, 163, 184, 0.16);
+      --text-light: #0f172a;
+      --text-dark: #f8fafc;
+      --muted-light: #64748b;
+      --muted-dark: #94a3b8;
+      --track-light: rgba(15, 23, 42, 0.08);
+      --track-dark: rgba(148, 163, 184, 0.16);
+
+      --bg: var(--bg-light);
+      --card: var(--card-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --track: var(--track-light);
+      --cols: 2;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --card: var(--card-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --track: var(--track-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --track: light-dark(var(--track-light), var(--track-dark));
+      }
+    }
+
+    :root[data-theme="dark"] { color-scheme: dark; }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-bg="transparent"] { --bg: transparent; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      line-height: 1.4;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+    }
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .refresh-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .refresh-btn:hover { opacity: 0.85; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 440px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+    .name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .plan {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--track);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .pct {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .sub span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge-demo {
+      font-size: 10px;
+      color: #f59e0b;
+    }
+    .badge-err {
+      font-size: 10px;
+      color: #ef4444;
+    }
+    .compact .card { padding: 9px 10px; gap: 5px; }
+    .compact .name { font-size: 12px; }
+    .compact .pct { font-size: 13px; }
+    .empty {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 18px;
+      text-align: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title"><span class="dot"></span>AI 模型额度</div>
+    <div class="meta">
+      <span id="updated">加载中...</span>
+      <button type="button" class="refresh-btn" id="refreshBtn" aria-label="刷新额度">刷新</button>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const theme = params.get('theme') || 'auto';
+    if (theme === 'dark' || theme === 'light') {
+      document.documentElement.dataset.theme = theme;
+    }
+    if (params.get('bg') === 'transparent') {
+      document.documentElement.dataset.bg = 'transparent';
+    }
+    const cols = Number(params.get('cols')) || 2;
+    document.documentElement.style.setProperty('--cols', String(Math.max(1, Math.min(4, cols))));
+    if (params.get('compact') === '1') {
+      document.body.classList.add('compact');
+    }
+
+    // Allow parent NAS page to dynamically switch iframe theme (important for Safari)
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'ai-quota-theme') {
+        const t = event.data.theme;
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.dataset.theme = t;
+        } else {
+          delete document.documentElement.dataset.theme;
+        }
+      }
+    });
+
+    const token = params.get('token') || '';
+    const refreshSec = Math.max(15, Number(params.get('refresh')) || 60);
+    const gridEl = document.getElementById('grid');
+    const updatedEl = document.getElementById('updated');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    function pctColor(pct, status) {
+      if (status === 'error') return '#ef4444';
+      if (pct >= 50) return '#10b981';
+      if (pct >= 20) return '#f59e0b';
+      return '#ef4444';
+    }
+
+    function formatReset(iso) {
+      if (!iso) return '';
+      const diff = new Date(iso).getTime() - Date.now();
+      if (Number.isNaN(diff) || diff <= 0) return '即将重置';
+      const mins = Math.floor(diff / 60000);
+      if (mins < 60) return `${mins}分钟后重置`;
+      const hours = Math.floor(mins / 60);
+      if (hours < 48) return `${hours}小时后重置`;
+      const days = Math.floor(hours / 24);
+      return `${days}天后重置`;
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    async function loadQuota(force = false) {
+      try {
+        refreshBtn.disabled = true;
+        const url = new URL('/api/quota', location.origin);
+        if (force) url.searchParams.set('refresh', '1');
+        if (token) url.searchParams.set('token', token);
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = data.items || [];
+
+        updatedEl.textContent = `更新 ${formatTime(data.updatedAt)}`;
+
+        if (items.length === 0) {
+          gridEl.innerHTML = '<div class="empty">暂无已启用的模型，请前往管理后台添加</div>';
+          return;
+        }
+
+        gridEl.innerHTML = items.map((item) => {
+          const color = pctColor(item.remainingPercent, item.status);
+          const resetText = formatReset(item.resetAt);
+          const statusBadge = item.status === 'demo'
+            ? '<span class="badge-demo">演示</span>'
+            : item.status === 'error'
+              ? '<span class="badge-err">异常</span>'
+              : '';
+          return `
+            <div class="card">
+              <div class="row">
+                <div class="name-wrap">
+                  <span class="swatch" style="background:${escapeHtml(item.accent || color)}"></span>
+                  <span class="name">${escapeHtml(item.name)}</span>
+                  ${item.plan ? `<span class="plan">${escapeHtml(item.plan)}</span>` : ''}
+                  ${statusBadge}
+                </div>
+                <span class="pct" style="color:${color}">${item.status === 'error' ? 'ERR' : `${item.remainingPercent}%`}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${item.status === 'error' ? 100 : item.remainingPercent}%;background:${color}"></div>
+              </div>
+              <div class="sub">
+                <span>${escapeHtml(item.summary || item.secondaryLabel || '')}</span>
+                <span>${escapeHtml(resetText || item.secondaryLabel || '')}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        updatedEl.textContent = '连接失败';
+        gridEl.innerHTML = `<div class="empty">加载失败：${escapeHtml(err.message)}</div>`;
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    refreshBtn.addEventListener('click', () => loadQuota(true));
+    loadQuota(false);
+    setInterval(() => loadQuota(false), refreshSec * 1000);
+  </script>
+</body>
+</html>

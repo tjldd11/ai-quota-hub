@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>AI Quota Hub — NAS 管理台</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-light: #f1f5f9;
+      --bg-dark: #0b1120;
+      --surface-light: #ffffff;
+      --surface-dark: #151f32;
+      --border-light: rgba(15, 23, 42, 0.1);
+      --border-dark: rgba(148, 163, 184, 0.16);
+      --text-light: #0f172a;
+      --text-dark: #f8fafc;
+      --muted-light: #64748b;
+      --muted-dark: #94a3b8;
+      --accent: #6366f1;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 10px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    button.danger {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+    .dot { width: 10px; height: 10px; border-radius: 99px; flex-shrink: 0; }
+    .pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--muted);
+    }
+    .pill.demo { color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+    .pill.err { color: #ef4444; background: rgba(239, 68, 68, 0.14); }
+    .pct { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bar { height: 8px; border-radius: 99px; background: rgba(148, 163, 184, 0.18); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .card-footer button { padding: 5px 10px; font-size: 12px; }
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .section h2 { font-size: 16px; margin-bottom: 8px; }
+    .section p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    .code-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .code-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+    dialog {
+      margin: auto;
+      width: min(520px, calc(100vw - 24px));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(2, 6, 23, 0.6);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    dialog h1 { font-size: 18px; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .field input, .field select {
+      font: inherit;
+      font-size: 13px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0 12px; }
+    .hint { font-size: 11px; color: var(--muted); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>AI Quota Hub</h1>
+        <div class="subtitle">NAS 统一模型额度聚合服务 · 同时驱动安卓桌面小组件 &amp; 自建 HTML 主页</div>
+      </div>
+      <div class="actions">
+        <button type="button" id="refreshAllBtn">立即同步全部</button>
+        <button type="button" id="openDemoBtn">预览 NAS 主页嵌入</button>
+        <button type="button" class="primary" id="addBtn">+ 添加模型</button>
+      </div>
+    </header>
+
+    <div class="grid" id="cards"></div>
+
+    <div class="section">
+      <h2>嵌入到你的 NAS 自建 HTML 主页</h2>
+      <p>提供两种免依赖嵌入方式：直接复制下面任意一段代码到你的 NAS 主页 HTML 中即可，自动跟随系统深浅色并定时刷新。</p>
+
+      <div class="code-row">
+        <span class="code-label">方式 1：Web Component 组件（推荐，原生融入页面样式）</span>
+        <button type="button" data-copy="embedCode">复制</button>
+      </div>
+      <pre id="embedCode"></pre>
+
+      <div class="code-row">
+        <span class="code-label">方式 2：iframe 透明卡片（零样式冲突）</span>
+        <button type="button" data-copy="iframeCode">复制</button>
+      </div>
+      <pre id="iframeCode"></pre>
+
+      <div class="code-row">
+        <span class="code-label">Webhook 上报示例（用于 Antigravity 或自定义订阅脚本自动推送剩余额度）</span>
+        <button type="button" data-copy="webhookCode">复制</button>
+      </div>
+      <pre id="webhookCode"></pre>
+    </div>
+  </div>
+
+  <dialog id="editorDialog" closedby="any" aria-labelledby="dialogTitle">
+    <h1 id="dialogTitle">配置模型</h1>
+    <form id="editorForm" method="dialog">
+      <input type="hidden" id="fId" />
+      <div class="field-row">
+        <div class="field">
+          <label for="fName">显示名称</label>
+          <input id="fName" required placeholder="例如 Antigravity / Claude" autofocus />
+        </div>
+        <div class="field">
+          <label for="fProvider">平台类型</label>
+          <select id="fProvider">
+            <option value="antigravity">Antigravity（手动 / Webhook）</option>
+            <option value="claude">Claude Pro/Max（OAuth Token）</option>
+            <option value="cursor">Cursor（Session Cookie）</option>
+            <option value="copilot">GitHub Copilot（GitHub Token）</option>
+            <option value="codex">ChatGPT / Codex（Access Token）</option>
+            <option value="custom_json">通用自定义 JSON API</option>
+            <option value="manual">其他手动追踪模型</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fPlan">订阅方案标签</label>
+          <input id="fPlan" placeholder="Pro / Max / Plus" />
+        </div>
+        <div class="field">
+          <label for="fAccent">强调色</label>
+          <input id="fAccent" type="color" value="#6366f1" />
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="fDemo" />
+        使用演示数据（取消勾选后将读取真实凭证或手动额度）
+      </label>
+
+      <div id="credSection"></div>
+
+      <div id="manualSection">
+        <div class="field-row">
+          <div class="field">
+            <label for="fUsed">已使用量</label>
+            <input id="fUsed" type="number" step="any" value="0" />
+          </div>
+          <div class="field">
+            <label for="fLimit">周期总额度</label>
+            <input id="fLimit" type="number" step="any" value="100" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fUnit">单位（% 或 次）</label>
+            <input id="fUnit" value="%" />
+          </div>
+          <div class="field">
+            <label for="fCycle">自动重置周期</label>
+            <select id="fCycle">
+              <option value="5h">每 5 小时</option>
+              <option value="daily">每日</option>
+              <option value="weekly">每周</option>
+              <option value="monthly">每月</option>
+              <option value="none">不自动重置</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fNote">副标题备注</label>
+          <input id="fNote" placeholder="例如 Fast Requests / 7天窗口" />
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="danger" id="deleteBtn" style="margin-right:auto;display:none;">删除</button>
+        <button type="submit" value="cancel">取消</button>
+        <button type="submit" value="save" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const cardsEl = document.getElementById('cards');
+    const dialog = document.getElementById('editorDialog');
+    const form = document.getElementById('editorForm');
+    const toastEl = document.getElementById('toast');
+    const providerSelect = document.getElementById('fProvider');
+    const credSection = document.getElementById('credSection');
+    const deleteBtn = document.getElementById('deleteBtn');
+
+    let providersCache = [];
+    let quotaMap = {};
+
+    // Fallback for browsers without <dialog closedby>
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, d) => {
+        const r = d.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+      dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function getAuthHeaders() {
+      const token = localStorage.getItem('ai_quota_token') || '';
+      return token ? { 'X-API-Token': token } : {};
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+          ...(options.headers || {}),
+        },
+      });
+      if (res.status === 401) {
+        const entered = prompt('服务端已开启 API_TOKEN 保护，请输入访问令牌：');
+        if (entered) {
+          localStorage.setItem('ai_quota_token', entered.trim());
+          return api(path, options);
+        }
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function pctColor(pct, status) {
+      if (status === 'error') return '#ef4444';
+      if (pct >= 50) return '#10b981';
+      if (pct >= 20) return '#f59e0b';
+      return '#ef4444';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    function updateEmbedSnippets() {
+      const base = location.origin;
+      document.getElementById('embedCode').textContent =
+`<script src="${base}/embed.js" defer><\/script>
+<ai-quota-widget src="${base}" theme="auto" cols="2" refresh="60"></ai-quota-widget>`;
+
+      document.getElementById('iframeCode').textContent =
+`<iframe
+  src="${base}/widget?theme=auto&bg=transparent&cols=2&refresh=60"
+  style="width:100%;height:320px;border:0;border-radius:16px;"
+  loading="lazy">
+</iframe>`;
+
+      document.getElementById('webhookCode').textContent =
+`curl -X POST ${base}/api/push/antigravity \\
+  -H "Content-Type: application/json" \\
+  -d '{"remainingPercent": 82, "secondaryLabel": "5h 窗口正常"}'`;
+    }
+
+    function renderCredFields(type, creds = {}, mapping = {}) {
+      if (type === 'copilot') {
+        credSection.innerHTML = `
+          <div class="field">
+            <label for="cToken">GitHub Token（gho_ / PAT）</label>
+            <input id="cToken" type="password" value="${escapeHtml(creds.token || '')}" placeholder="留空则保持已保存密钥不变" />
+            <span class="hint">调用 /copilot_internal/user 获取高级请求剩余额度</span>
+          </div>`;
+      } else if (type === 'cursor') {
+        credSection.innerHTML = `
+          <div class="field">
+            <label for="cCookie">WorkosCursorSessionToken Cookie</label>
+            <input id="cCookie" type="password" value="${escapeHtml(creds.cookie || '')}" placeholder="从 cursor.com 浏览器 Cookie 复制" />
+          </div>
+          <div class="field">
+            <label for="cUserId">User ID（可选，自动从 Cookie 提取）</label>
+            <input id="cUserId" value="${escapeHtml(creds.userId || '')}" placeholder="user_01..." />
+          </div>`;
+      } else if (type === 'claude') {
+        credSection.innerHTML = `
+          <div class="field">
+            <label for="cToken">Claude OAuth Access Token</label>
+            <input id="cToken" type="password" value="${escapeHtml(creds.token || '')}" placeholder="Bearer Token" />
+            <span class="hint">调用 api.anthropic.com/api/oauth/usage 获取 5h / 7d 窗口剩余百分比</span>
+          </div>`;
+      } else if (type === 'codex') {
+        credSection.innerHTML = `
+          <div class="field">
+            <label for="cToken">ChatGPT / Codex Access Token</label>
+            <input id="cToken" type="password" value="${escapeHtml(creds.token || '')}" placeholder="Bearer Token" />
+          </div>`;
+      } else if (type === 'custom_json') {
+        credSection.innerHTML = `
+          <div class="field">
+            <label for="cUrl">自定义 JSON 接口 URL</label>
+            <input id="cUrl" value="${escapeHtml(creds.url || '')}" placeholder="https://example.com/api/usage" />
+          </div>
+          <div class="field">
+            <label for="cAuth">Authorization Header（可选）</label>
+            <input id="cAuth" type="password" value="${escapeHtml(creds.authHeader || '')}" placeholder="Bearer sk-..." />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="mUsedPath">已用字段路径</label>
+              <input id="mUsedPath" value="${escapeHtml(mapping.usedPath || '')}" placeholder="data.used" />
+            </div>
+            <div class="field">
+              <label for="mLimitPath">总额字段路径</label>
+              <input id="mLimitPath" value="${escapeHtml(mapping.limitPath || '')}" placeholder="data.limit" />
+            </div>
+          </div>`;
+      } else {
+        credSection.innerHTML = `<p class="hint" style="margin-bottom:10px;">此模式支持在下方手动维护额度，或通过 <code>POST /api/push/&lt;id&gt;</code> 由本机脚本自动上报。</p>`;
+      }
+    }
+
+    function openEditor(provider = null) {
+      document.getElementById('dialogTitle').textContent = provider ? `编辑：${provider.name}` : '添加模型';
+      document.getElementById('fId').value = provider?.id || '';
+      document.getElementById('fName').value = provider?.name || '';
+      providerSelect.value = provider?.provider || 'antigravity';
+      document.getElementById('fPlan').value = provider?.plan || 'Pro';
+      document.getElementById('fAccent').value = provider?.accent || '#6366f1';
+      document.getElementById('fDemo').checked = provider ? Boolean(provider.demoMode) : false;
+      document.getElementById('fUsed').value = provider?.manual?.used ?? 0;
+      document.getElementById('fLimit').value = provider?.manual?.limit ?? 100;
+      document.getElementById('fUnit').value = provider?.manual?.unit || '%';
+      document.getElementById('fCycle').value = provider?.manual?.resetCycle || '5h';
+      document.getElementById('fNote').value = provider?.manual?.secondaryLabel || '';
+      deleteBtn.style.display = provider ? 'inline-block' : 'none';
+      renderCredFields(providerSelect.value, provider?.credentials || {}, provider?.customMapping || {});
+      dialog.showModal();
+    }
+
+    providerSelect.addEventListener('change', () => {
+      renderCredFields(providerSelect.value, {}, {});
+    });
+
+    deleteBtn.addEventListener('click', async () => {
+      const id = document.getElementById('fId').value;
+      if (!id || !confirm('确定删除这个模型吗？')) return;
+      try {
+        await api(`/api/providers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        dialog.close('deleted');
+        showToast('已删除');
+        await loadAll(false);
+      } catch (err) {
+        showToast(`删除失败：${err.message}`);
+      }
+    });
+
+    dialog.addEventListener('close', async () => {
+      const action = dialog.returnValue;
+      dialog.returnValue = '';
+      if (action !== 'save') return;
+
+      const id = document.getElementById('fId').value;
+      const type = providerSelect.value;
+      const credentials = {};
+      const customMapping = {};
+
+      if (type === 'copilot' || type === 'claude' || type === 'codex') {
+        credentials.token = document.getElementById('cToken')?.value || '';
+      } else if (type === 'cursor') {
+        credentials.cookie = document.getElementById('cCookie')?.value || '';
+        credentials.userId = document.getElementById('cUserId')?.value || '';
+      } else if (type === 'custom_json') {
+        credentials.url = document.getElementById('cUrl')?.value || '';
+        credentials.authHeader = document.getElementById('cAuth')?.value || '';
+        customMapping.usedPath = document.getElementById('mUsedPath')?.value || '';
+        customMapping.limitPath = document.getElementById('mLimitPath')?.value || '';
+      }
+
+      const payload = {
+        name: document.getElementById('fName').value.trim(),
+        provider: type,
+        plan: document.getElementById('fPlan').value.trim(),
+        accent: document.getElementById('fAccent').value,
+        demoMode: document.getElementById('fDemo').checked,
+        manual: {
+          used: Number(document.getElementById('fUsed').value) || 0,
+          limit: Number(document.getElementById('fLimit').value) || 100,
+          unit: document.getElementById('fUnit').value.trim() || '%',
+          resetCycle: document.getElementById('fCycle').value,
+          secondaryLabel: document.getElementById('fNote').value.trim(),
+        },
+        credentials,
+        customMapping,
+      };
+
+      try {
+        if (id) {
+          await api(`/api/providers/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+        } else {
+          await api('/api/providers', { method: 'POST', body: JSON.stringify(payload) });
+        }
+        showToast('保存成功');
+        await loadAll(true);
+      } catch (err) {
+        showToast(`保存失败：${err.message}`);
+      }
+    });
+
+    async function loadAll(force = false) {
+      const [cfgData, quotaData] = await Promise.all([
+        api('/api/providers'),
+        api(`/api/quota${force ? '?refresh=1' : ''}`),
+      ]);
+      providersCache = cfgData.providers || [];
+      quotaMap = Object.fromEntries((quotaData.items || []).map((i) => [i.id, i]));
+      renderCards();
+    }
+
+    function renderCards() {
+      cardsEl.innerHTML = providersCache.map((p) => {
+        const q = quotaMap[p.id] || {};
+        const pct = q.remainingPercent ?? 0;
+        const color = pctColor(pct, q.status);
+        const statusPill = q.status === 'demo'
+          ? '<span class="pill demo">演示模式</span>'
+          : q.status === 'error'
+            ? '<span class="pill err">同步异常</span>'
+            : '<span class="pill">实时</span>';
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">
+                <span class="dot" style="background:${escapeHtml(p.accent || color)}"></span>
+                <span>${escapeHtml(p.name)}</span>
+                ${p.plan ? `<span class="pill">${escapeHtml(p.plan)}</span>` : ''}
+              </div>
+              ${statusPill}
+            </div>
+            <div class="card-head">
+              <span class="pct" style="color:${color}">${q.status === 'error' ? 'ERR' : `${pct}%`}</span>
+              <span style="font-size:12px;color:var(--muted)">${escapeHtml(q.summary || '')}</span>
+            </div>
+            <div class="bar">
+              <div class="bar-fill" style="width:${q.status === 'error' ? 100 : pct}%;background:${color}"></div>
+            </div>
+            <div class="meta-row">
+              <span>${escapeHtml(q.secondaryLabel || p.provider)}</span>
+              <span>ID: ${escapeHtml(p.id)}</span>
+            </div>
+            <div class="card-footer">
+              ${(p.provider === 'antigravity' || p.provider === 'manual') ? `<button type="button" data-quick="${escapeHtml(p.id)}">+5% 已用</button>` : ''}
+              <button type="button" data-test="${escapeHtml(p.id)}">测试同步</button>
+              <button type="button" data-edit="${escapeHtml(p.id)}">配置</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    cardsEl.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.edit) {
+        const p = providersCache.find((x) => x.id === btn.dataset.edit);
+        if (p) openEditor(p);
+      } else if (btn.dataset.test) {
+        try {
+          const res = await api(`/api/providers/${encodeURIComponent(btn.dataset.test)}/test`, { method: 'POST' });
+          showToast(res.item.status === 'error' ? `失败：${res.item.error}` : `同步成功：剩余 ${res.item.remainingPercent}%`);
+          await loadAll(false);
+        } catch (err) {
+          showToast(`测试失败：${err.message}`);
+        }
+      } else if (btn.dataset.quick) {
+        try {
+          await api(`/api/push/${encodeURIComponent(btn.dataset.quick)}`, {
+            method: 'POST',
+            body: JSON.stringify({ increment: 5 }),
+          });
+          showToast('已更新用量');
+          await loadAll(false);
+        } catch (err) {
+          showToast(`更新失败：${err.message}`);
+        }
+      }
+    });
+
+    document.getElementById('addBtn').addEventListener('click', () => openEditor(null));
+    document.getElementById('refreshAllBtn').addEventListener('click', async () => {
+      await loadAll(true);
+      showToast('已刷新全部模型额度');
+    });
+    document.getElementById('openDemoBtn').addEventListener('click', () => {
+      window.open('/demo-nas.html', '_blank');
+    });
+    document.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('button[data-copy]');
+      if (!copyBtn) return;
+      const text = document.getElementById(copyBtn.dataset.copy)?.textContent || '';
+      navigator.clipboard?.writeText(text).then(() => showToast('已复制到剪贴板'));
+    });
+
+    updateEmbedSnippets();
+    loadAll(false).catch((err) => showToast(`初始化失败：${err.message}`));
+  </script>
+</body>
+</html>

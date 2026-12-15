@@ -1,0 +1,13 @@
+{
+  "name": "ai-quota-hub-server",
+  "version": "1.0.0",
+  "description": "Self-hosted AI subscription quota aggregator for Android Widgets and NAS homepages",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

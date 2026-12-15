@@ -1,0 +1,15 @@
+services:
+  ai-quota-hub:
+    build: ./server
+    container_name: ai-quota-hub
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      - TZ=Asia/Shanghai
+      - PORT=8787
+      - DATA_DIR=/data
+      # 可选：设置访问令牌保护接口（留空则局域网免密访问）
+      # - API_TOKEN=your-secret-token
+    volumes:
+      - ./data:/data
